@@ -1,7 +1,8 @@
 use setup::{
     archive_package_layout, install, package_file_names, prepare_browser_runtime, purge,
-    release_artifact_file_names, write_package_layout, AgentKind, BrowserRuntimePrepareOptions,
-    ReleaseManifest, SetupEnvironment, SetupError, TargetPlatform, VERSION,
+    release_artifact_file_names, uninstall, write_package_layout, AgentKind,
+    BrowserRuntimePrepareOptions, ReleaseManifest, SetupEnvironment, SetupError, TargetPlatform,
+    VERSION,
 };
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -392,6 +393,15 @@ fn install_cleans_confirmed_legacy_and_writes_mcp_registration() {
 
     let codex_config_text = fs::read_to_string(env.codex_config_path()).unwrap();
     let codex_config = codex_config_text.parse::<DocumentMut>().unwrap();
+    assert_eq!(
+        codex_config
+            .get("plugins")
+            .and_then(|plugins| plugins.get("loom@local-plugins"))
+            .and_then(|plugin| plugin.get("enabled"))
+            .and_then(toml_edit::Item::as_bool),
+        Some(true),
+        "a fresh install must activate the local plugin, not just register its MCP server"
+    );
     assert_eq!(codex_config["model"].as_str(), Some("gpt-5"));
     assert_eq!(
         codex_config["mcp_servers"]["existing"]["command"].as_str(),
@@ -431,6 +441,42 @@ fn install_cleans_confirmed_legacy_and_writes_mcp_registration() {
             .unwrap()
             .status,
         "pending"
+    );
+}
+
+#[test]
+fn reinstall_preserves_codex_plugin_preferences_and_uninstall_removes_only_loom() {
+    let fixture = Fixture::new("codex_plugin_preference");
+    fixture.write_package();
+    let env = fixture.env();
+    write_file(
+        &env.codex_config_path(),
+        "[plugins.\"loom@local-plugins\"]\nenabled = false\n\n[plugins.\"other@local-plugins\"]\nenabled = true\n",
+    );
+
+    install(&env, &[AgentKind::Codex]).unwrap();
+    let read_config = || {
+        fs::read_to_string(env.codex_config_path())
+            .unwrap()
+            .parse::<DocumentMut>()
+            .unwrap()
+    };
+    let installed = read_config();
+    assert_eq!(
+        installed["plugins"]["loom@local-plugins"]["enabled"].as_bool(),
+        Some(false)
+    );
+    assert_eq!(
+        installed["plugins"]["other@local-plugins"]["enabled"].as_bool(),
+        Some(true)
+    );
+
+    uninstall(&env, &[AgentKind::Codex]).unwrap();
+    let uninstalled = read_config();
+    assert!(uninstalled["plugins"].get("loom@local-plugins").is_none());
+    assert_eq!(
+        uninstalled["plugins"]["other@local-plugins"]["enabled"].as_bool(),
+        Some(true)
     );
 }
 
@@ -558,39 +604,7 @@ fn install_projects_shared_references_to_agent_read_paths() {
             .join("skills/threejs/threejs-qa-release/SKILL.md")
             .exists());
         assert!(root.join("skills/threejs/UPSTREAM_LICENSE").exists());
-        assert!(root.join("skills/project-architecture/SKILL.md").exists());
-        for path in [
-            "SKILL.md",
-            "references/data-migration.md",
-            "references/consumer-compatibility.md",
-            "references/rollout-and-recovery.md",
-            "templates/verification-matrix.md",
-        ] {
-            assert!(
-                root.join("skills/migration-verification")
-                    .join(path)
-                    .is_file(),
-                "{path}"
-            );
-        }
-        for path in [
-            "SKILL.md",
-            "references/scope-and-coverage.md",
-            "references/access-control.md",
-            "references/data-lifecycle.md",
-            "references/release-integrity.md",
-            "references/agent-permissions.md",
-            "references/evidence-and-review.md",
-            "templates/report.md",
-        ] {
-            assert!(
-                root.join("skills/security-review").join(path).is_file(),
-                "{path}"
-            );
-        }
-        assert!(root
-            .join("skills/project-architecture/references/pr-lens.md")
-            .exists());
+        assert_shared_skill_links(&root.join("skills"));
         assert!(!root.join("skills/loom/references/delivery").exists());
         assert!(root
             .join("skills/loom-deploy/references/compose.md")
@@ -673,10 +687,7 @@ fn install_projects_shared_references_to_agent_read_paths() {
             .join(format!("references/loom/tech/frontend/{file}.md"))
             .exists());
     }
-    assert!(env
-        .opencode_home
-        .join("references/loom/skills/godot/SKILL.md")
-        .exists());
+    assert_shared_skill_links(&env.opencode_home.join("references/loom/skills"));
     assert!(env
         .opencode_home
         .join("references/loom/skills/godot/reviewer/ui/SKILL.md")
@@ -1051,6 +1062,7 @@ fn package_layout_copies_current_runtime_and_plugin_sources() {
     assert!(package
         .join("plugins/shared/loom/skills/godot/reviewer/animation/SKILL.md")
         .is_file());
+    assert_shared_skill_links(&package.join("plugins/shared/loom/skills"));
     assert!(package
         .join("plugins/shared/loom-deploy/references/compose.md")
         .is_file());
@@ -2502,6 +2514,34 @@ fn product_docs_do_not_expose_legacy_install_or_protocol_paths() {
     }
 }
 
+fn assert_shared_skill_links(root: &Path) {
+    for name in [
+        "godot",
+        "threejs",
+        "project-architecture",
+        "migration-verification",
+        "security-review",
+        "performance-verification",
+        "flaky-test-diagnosis",
+        "release-verification",
+    ] {
+        let directory = root.join(name);
+        let entry = fs::read_to_string(directory.join("SKILL.md")).unwrap();
+        // These entrypoints declare their dependencies as inline Markdown file links.
+        let mut file_links = entry
+            .split("](")
+            .skip(1)
+            .filter_map(|part| part.split_once(')'))
+            .map(|(target, _)| target)
+            .filter(|target| target.ends_with(".md") && !target.contains("://"))
+            .peekable();
+        assert!(file_links.peek().is_some(), "{name}: no linked files");
+        for target in file_links {
+            assert!(directory.join(target).is_file(), "{name}: missing {target}");
+        }
+    }
+}
+
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -2825,6 +2865,7 @@ impl Fixture {
     }
 
     fn write_shared_skills(&self) {
+        let source_root = repo_root().join("plugins/shared/loom/skills");
         for path in [
             "project-architecture/SKILL.md",
             "project-architecture/references/pr-lens.md",
@@ -2833,18 +2874,30 @@ impl Fixture {
             "migration-verification/references/consumer-compatibility.md",
             "migration-verification/references/rollout-and-recovery.md",
             "migration-verification/templates/verification-matrix.md",
+            "migration-verification/references/worked-examples.md",
+            "performance-verification/SKILL.md",
+            "performance-verification/references/measurement-design.md",
+            "performance-verification/references/bottleneck-diagnosis.md",
+            "performance-verification/templates/benchmark-record.md",
+            "flaky-test-diagnosis/SKILL.md",
+            "flaky-test-diagnosis/references/failure-isolation.md",
+            "flaky-test-diagnosis/templates/diagnosis-record.md",
+            "release-verification/SKILL.md",
+            "release-verification/references/artifact-and-install.md",
+            "release-verification/references/upgrade-and-recovery.md",
+            "release-verification/templates/release-record.md",
             "security-review/SKILL.md",
-            "security-review/references/scope-and-coverage.md",
+            "security-review/references/review-method.md",
             "security-review/references/access-control.md",
             "security-review/references/data-lifecycle.md",
             "security-review/references/release-integrity.md",
             "security-review/references/agent-permissions.md",
-            "security-review/references/evidence-and-review.md",
             "security-review/templates/report.md",
             "godot/SKILL.md",
             "godot/godot-api/SKILL.md",
             "godot/godot-e2e/SKILL.md",
             "godot/gdunit-driver/SKILL.md",
+            "godot/gdtoolkit/SKILL.md",
             "godot/headless-build/SKILL.md",
             "godot/input-mapper/SKILL.md",
             "godot/mcp-driver/SKILL.md",
@@ -2875,7 +2928,8 @@ impl Fixture {
                 &self
                     .package_root
                     .join(format!("plugins/shared/loom/skills/{path}")),
-                &format!("# {path} Skill\n"),
+                &fs::read_to_string(source_root.join(path))
+                    .unwrap_or_else(|error| panic!("read shared skill {path}: {error}")),
             );
         }
     }

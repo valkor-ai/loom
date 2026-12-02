@@ -16,19 +16,23 @@ the project's own addons.
 
 ## Choose the smallest skill
 
+Open the matching entry below relative to this file. Load its supporting
+references only when they apply to the current task.
+
 | Task | Skill |
 | --- | --- |
-| Godot API or GDScript/C# syntax | `godot-api` |
-| Parse or compile check | `headless-build` |
-| gdUnit4 tests | `gdunit-driver` |
-| Live runtime, scene tree, console, or input debugging | `mcp-driver` |
-| Project layout or `project.godot` settings | `project-scaffold` |
-| Input actions | `input-mapper` |
-| End-to-end gameplay or UI tests | `godot-e2e` |
-| Capture a gameplay frame | `screenshot` |
-| Inspect a capture for acceptance issues | `visual-qa` |
-| GDScript linting and formatting | `gdtoolkit` |
-| Animation, audio, navigation, particles, physics, shaders, TileMap, or UI review | `reviewer/*` |
+| Godot API or GDScript/C# syntax | [godot-api](godot-api/SKILL.md) |
+| Parse or compile check | [headless-build](headless-build/SKILL.md) |
+| gdUnit4 tests | [gdunit-driver](gdunit-driver/SKILL.md) |
+| Live runtime, scene tree, console, or input debugging | [mcp-driver](mcp-driver/SKILL.md) |
+| Project layout or `project.godot` settings | [project-scaffold](project-scaffold/SKILL.md) |
+| Input actions | [input-mapper](input-mapper/SKILL.md) |
+| End-to-end gameplay or UI tests | [godot-e2e](godot-e2e/SKILL.md) |
+| Capture a gameplay frame | [screenshot](screenshot/SKILL.md) |
+| Inspect a capture for acceptance issues | [visual-qa](visual-qa/SKILL.md) |
+| GDScript linting and formatting | [gdtoolkit](gdtoolkit/SKILL.md) |
+| Animation, audio, navigation, or particle review | [animation](reviewer/animation/SKILL.md), [audio](reviewer/audio/SKILL.md), [navigation](reviewer/navigation/SKILL.md), [particles](reviewer/particles/SKILL.md) |
+| Physics, shader, TileMap, or UI review | [physics](reviewer/physics/SKILL.md), [shader](reviewer/shader/SKILL.md), [TileMap](reviewer/tilemap/SKILL.md), [UI](reviewer/ui/SKILL.md) |
 
 Do not load every reference for every task. Start with `mcp-driver` only when
 the problem is runtime-specific; use `headless-build` for syntax and import

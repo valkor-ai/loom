@@ -15,18 +15,26 @@ verification guidance, not as an alternative workflow.
 
 ## Choose the smallest skill
 
+Open the matching entry below relative to this file. Load its supporting
+references only when they apply to the current task.
+
 | Work | Skill |
 | --- | --- |
-| Game design, core loop, input, camera, physics, or game feel | `threejs-gameplay-systems` |
-| Models, materials, shaders, lighting, or render quality | `threejs-aaa-graphics-builder` |
-| HUDs, menus, overlays, touch controls, or responsive game UI | `threejs-game-ui-designer` |
-| Blank canvas, runtime errors, asset loading, input, or performance | `threejs-debug-profiler` |
-| Playtesting, screenshots, canvas diagnostics, or release checks | `threejs-qa-release` |
-| Explicit 3D, image, or audio asset generation | `threejs-3d-generator`, `threejs-image-generator`, or `threejs-audio-generator` |
+| Build, substantially upgrade, or finish a whole game | [threejs-game-director](threejs-game-director/SKILL.md) |
+| Game design, core loop, input, camera, physics, or game feel | [threejs-gameplay-systems](threejs-gameplay-systems/SKILL.md) |
+| Models, materials, shaders, lighting, or render quality | [threejs-aaa-graphics-builder](threejs-aaa-graphics-builder/SKILL.md) |
+| HUDs, menus, overlays, touch controls, or responsive game UI | [threejs-game-ui-designer](threejs-game-ui-designer/SKILL.md) |
+| Blank canvas, runtime errors, asset loading, input, or performance | [threejs-debug-profiler](threejs-debug-profiler/SKILL.md) |
+| Playtesting, screenshots, canvas diagnostics, or release checks | [threejs-qa-release](threejs-qa-release/SKILL.md) |
+| Explicit 3D, image, or audio asset generation | [threejs-3d-generator](threejs-3d-generator/SKILL.md), [threejs-image-generator](threejs-image-generator/SKILL.md), or [threejs-audio-generator](threejs-audio-generator/SKILL.md) |
 
 Do not load every specialist for a small fix. Browser games with visual or
 interactive acceptance criteria should finish with the relevant browser
 evidence recorded in the Loom task result.
+
+For a complete game, the director coordinates the relevant technical skills.
+For a focused change, use the matching specialist directly. Loom remains the
+delivery authority in either case.
 
 ## Delivery loop
 

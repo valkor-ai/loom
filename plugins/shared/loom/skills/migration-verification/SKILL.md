@@ -13,6 +13,7 @@ Resolve companion links from the directory of the actual `SKILL.md` you loaded.
 - For API, event, CLI, or configuration changes, read [consumer compatibility](references/consumer-compatibility.md).
 - For staged rollout, rollback, or forward repair, read [rollout and recovery](references/rollout-and-recovery.md).
 - Use the [verification matrix](templates/verification-matrix.md) to record relevant checks and gaps.
+- Read the [worked examples](references/worked-examples.md) when building the first rehearsal or deciding whether rollback is still possible.
 
 Use existing Loom task and Review procedures when working in a delivery. Rehearse with representative fixtures or a disposable environment. Production rollout, data mutation, and cleanup follow the project's existing authorization and deployment procedures.
 
