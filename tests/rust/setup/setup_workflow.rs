@@ -2523,6 +2523,7 @@ fn assert_shared_skill_links(root: &Path) {
         "security-review",
         "performance-verification",
         "flaky-test-diagnosis",
+        "release-verification",
     ] {
         let directory = root.join(name);
         let entry = fs::read_to_string(directory.join("SKILL.md")).unwrap();
@@ -2881,6 +2882,10 @@ impl Fixture {
             "flaky-test-diagnosis/SKILL.md",
             "flaky-test-diagnosis/references/failure-isolation.md",
             "flaky-test-diagnosis/templates/diagnosis-record.md",
+            "release-verification/SKILL.md",
+            "release-verification/references/artifact-and-install.md",
+            "release-verification/references/upgrade-and-recovery.md",
+            "release-verification/templates/release-record.md",
             "security-review/SKILL.md",
             "security-review/references/review-method.md",
             "security-review/references/access-control.md",
