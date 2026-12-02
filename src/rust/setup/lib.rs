@@ -13,7 +13,7 @@ use std::sync::{
 };
 use std::thread;
 use std::time::{Duration, SystemTime};
-use toml_edit::{DocumentMut, Item};
+use toml_edit::{value, DocumentMut, Item, Table};
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -29,6 +29,7 @@ const PLAYWRIGHT_LOCK_WAIT: Duration = Duration::from_secs(10 * 60);
 const PLAYWRIGHT_LOCK_STALE_AFTER: Duration = Duration::from_secs(30 * 60);
 const PLAYWRIGHT_LOCK_POLL: Duration = Duration::from_millis(250);
 const INSTALL_STAMP: &str = ".loom-mcp-install.json";
+const CODEX_LOOM_PLUGIN_ID: &str = "loom@local-plugins";
 const SHARED_LOOM_REFERENCES: &str = "plugins/shared/loom/references";
 const SHARED_LOOM_SKILLS: &str = "plugins/shared/loom/skills";
 const SHARED_DEPLOY_REFERENCES: &str = "plugins/shared/loom-deploy/references";
@@ -40,18 +41,26 @@ const REQUIRED_SHARED_SKILL_FILES: &[&str] = &[
     "plugins/shared/loom/skills/migration-verification/references/consumer-compatibility.md",
     "plugins/shared/loom/skills/migration-verification/references/rollout-and-recovery.md",
     "plugins/shared/loom/skills/migration-verification/templates/verification-matrix.md",
+    "plugins/shared/loom/skills/migration-verification/references/worked-examples.md",
+    "plugins/shared/loom/skills/performance-verification/SKILL.md",
+    "plugins/shared/loom/skills/performance-verification/references/measurement-design.md",
+    "plugins/shared/loom/skills/performance-verification/references/bottleneck-diagnosis.md",
+    "plugins/shared/loom/skills/performance-verification/templates/benchmark-record.md",
+    "plugins/shared/loom/skills/flaky-test-diagnosis/SKILL.md",
+    "plugins/shared/loom/skills/flaky-test-diagnosis/references/failure-isolation.md",
+    "plugins/shared/loom/skills/flaky-test-diagnosis/templates/diagnosis-record.md",
     "plugins/shared/loom/skills/security-review/SKILL.md",
-    "plugins/shared/loom/skills/security-review/references/scope-and-coverage.md",
+    "plugins/shared/loom/skills/security-review/references/review-method.md",
     "plugins/shared/loom/skills/security-review/references/access-control.md",
     "plugins/shared/loom/skills/security-review/references/data-lifecycle.md",
     "plugins/shared/loom/skills/security-review/references/release-integrity.md",
     "plugins/shared/loom/skills/security-review/references/agent-permissions.md",
-    "plugins/shared/loom/skills/security-review/references/evidence-and-review.md",
     "plugins/shared/loom/skills/security-review/templates/report.md",
     "plugins/shared/loom/skills/godot/SKILL.md",
     "plugins/shared/loom/skills/godot/godot-api/SKILL.md",
     "plugins/shared/loom/skills/godot/godot-e2e/SKILL.md",
     "plugins/shared/loom/skills/godot/gdunit-driver/SKILL.md",
+    "plugins/shared/loom/skills/godot/gdtoolkit/SKILL.md",
     "plugins/shared/loom/skills/godot/headless-build/SKILL.md",
     "plugins/shared/loom/skills/godot/input-mapper/SKILL.md",
     "plugins/shared/loom/skills/godot/mcp-driver/SKILL.md",
@@ -2703,6 +2712,28 @@ fn write_codex_mcp_config(
     );
     let snippet_document = parse_toml_document(&path, &snippet)?;
     document["mcp_servers"]["loom"] = snippet_document["mcp_servers"]["loom"].clone();
+    // Codex requires an enabled entry even when the plugin cache already exists.
+    let plugins = document
+        .entry("plugins")
+        .or_insert_with(|| Item::Table(Table::new()))
+        .as_table_like_mut()
+        .ok_or_else(|| {
+            SetupError::InvalidArgument("Codex config plugins must be a table".into())
+        })?;
+    if !plugins.contains_key(CODEX_LOOM_PLUGIN_ID) {
+        plugins.insert(CODEX_LOOM_PLUGIN_ID, Item::Table(Table::new()));
+    }
+    let plugin = plugins
+        .get_mut(CODEX_LOOM_PLUGIN_ID)
+        .and_then(Item::as_table_like_mut)
+        .ok_or_else(|| {
+            SetupError::InvalidArgument(format!(
+                "Codex config plugins.{CODEX_LOOM_PLUGIN_ID} must be a table"
+            ))
+        })?;
+    if !plugin.contains_key("enabled") {
+        plugin.insert("enabled", value(true));
+    }
     write_toml_document(&path, &document)?;
     remove_generated_codex_mcp_json(env)?;
     Ok(())
@@ -3009,7 +3040,7 @@ fn uninstall_agent(env: &SetupEnvironment, agent: AgentKind) -> Result<Vec<Strin
                 env.user_home.join(".agents/plugins/marketplace.json"),
             ));
         }
-        if remove_codex_mcp_config(env)? {
+        if remove_codex_config(env)? {
             removed.push(path_string(env.codex_config_path()));
         }
         if remove_generated_codex_mcp_json(env)? {
@@ -3080,17 +3111,23 @@ fn remove_codex_marketplace_entry(env: &SetupEnvironment) -> Result<bool, SetupE
     Ok(true)
 }
 
-fn remove_codex_mcp_config(env: &SetupEnvironment) -> Result<bool, SetupError> {
+fn remove_codex_config(env: &SetupEnvironment) -> Result<bool, SetupError> {
     let path = env.codex_config_path();
     if !path.exists() {
         return Ok(false);
     }
     let mut document = read_toml_document(&path)?;
-    let removed = document
+    let removed_server = document
         .get_mut("mcp_servers")
         .and_then(Item::as_table_like_mut)
         .and_then(|servers| servers.remove("loom"))
         .is_some();
+    let removed_plugin = document
+        .get_mut("plugins")
+        .and_then(Item::as_table_like_mut)
+        .and_then(|plugins| plugins.remove(CODEX_LOOM_PLUGIN_ID))
+        .is_some();
+    let removed = removed_server || removed_plugin;
     if removed {
         write_toml_document(&path, &document)?;
     }
