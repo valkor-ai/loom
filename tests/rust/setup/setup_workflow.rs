@@ -2515,6 +2515,10 @@ fn product_docs_do_not_expose_legacy_install_or_protocol_paths() {
 }
 
 fn assert_shared_skill_links(root: &Path) {
+    assert!(root.join("THIRD_PARTY_LICENSES").is_file());
+    for name in ["pr-writer", "code-simplifier", "agents-md"] {
+        assert!(root.join(name).join("SKILL.md").is_file());
+    }
     for name in [
         "godot",
         "threejs",
@@ -2524,6 +2528,11 @@ fn assert_shared_skill_links(root: &Path) {
         "performance-verification",
         "flaky-test-diagnosis",
         "release-verification",
+        "incident-triage",
+        "runbook-authoring",
+        "dependency-upgrade",
+        "regression-test-design",
+        "background-job-verification",
     ] {
         let directory = root.join(name);
         let entry = fs::read_to_string(directory.join("SKILL.md")).unwrap();
@@ -2886,6 +2895,28 @@ impl Fixture {
             "release-verification/references/artifact-and-install.md",
             "release-verification/references/upgrade-and-recovery.md",
             "release-verification/templates/release-record.md",
+            "pr-writer/SKILL.md",
+            "code-simplifier/SKILL.md",
+            "agents-md/SKILL.md",
+            "THIRD_PARTY_LICENSES",
+            "incident-triage/SKILL.md",
+            "incident-triage/references/classification.md",
+            "incident-triage/references/examples.md",
+            "incident-triage/templates/triage-record.md",
+            "runbook-authoring/SKILL.md",
+            "runbook-authoring/references/procedure-design.md",
+            "runbook-authoring/references/verification.md",
+            "runbook-authoring/templates/runbook.md",
+            "dependency-upgrade/SKILL.md",
+            "dependency-upgrade/references/change-assessment.md",
+            "dependency-upgrade/references/verification.md",
+            "dependency-upgrade/templates/upgrade-record.md",
+            "regression-test-design/SKILL.md",
+            "regression-test-design/references/boundaries.md",
+            "regression-test-design/references/regression-checks.md",
+            "background-job-verification/SKILL.md",
+            "background-job-verification/references/failure-boundaries.md",
+            "background-job-verification/references/rehearsal-cases.md",
             "security-review/SKILL.md",
             "security-review/references/review-method.md",
             "security-review/references/access-control.md",
