@@ -2516,7 +2516,7 @@ fn product_docs_do_not_expose_legacy_install_or_protocol_paths() {
 
 fn assert_shared_skill_links(root: &Path) {
     assert!(root.join("THIRD_PARTY_LICENSES").is_file());
-    for name in ["pr-writer", "code-simplifier", "agents-md"] {
+    for name in ["code-simplifier", "agents-md"] {
         assert!(root.join(name).join("SKILL.md").is_file());
     }
     for name in [
@@ -2533,6 +2533,11 @@ fn assert_shared_skill_links(root: &Path) {
         "dependency-upgrade",
         "regression-test-design",
         "background-job-verification",
+        "pr-writer",
+        "review-feedback",
+        "systematic-debugging",
+        "module-design",
+        "domain-modeling",
     ] {
         let directory = root.join(name);
         let entry = fs::read_to_string(directory.join("SKILL.md")).unwrap();
@@ -2896,6 +2901,19 @@ impl Fixture {
             "release-verification/references/upgrade-and-recovery.md",
             "release-verification/templates/release-record.md",
             "pr-writer/SKILL.md",
+            "pr-writer/references/evidence.md",
+            "review-feedback/SKILL.md",
+            "review-feedback/references/decisions.md",
+            "systematic-debugging/SKILL.md",
+            "systematic-debugging/references/boundary-tracing.md",
+            "systematic-debugging/references/timing.md",
+            "module-design/SKILL.md",
+            "module-design/references/interface-comparison.md",
+            "module-design/references/dependencies.md",
+            "domain-modeling/SKILL.md",
+            "domain-modeling/references/lifecycle.md",
+            "domain-modeling/templates/glossary.md",
+            "domain-modeling/templates/decision.md",
             "code-simplifier/SKILL.md",
             "agents-md/SKILL.md",
             "THIRD_PARTY_LICENSES",

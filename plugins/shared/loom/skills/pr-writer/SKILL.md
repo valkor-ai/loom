@@ -83,6 +83,9 @@ the sequence of revisions.
 
 ## Reviewer Aids
 
+For a behavior change or risky rollout, use [evidence and rollback examples](references/evidence.md)
+to decide which observations matter. Follow the repository's required PR template first.
+
 Use an aid only when it reduces reviewer reconstruction work:
 
 - A compact before/after or interface example for changed contracts.
