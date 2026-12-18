@@ -1,11 +1,11 @@
 ---
 name: threejs-3d-generator
-description: "Generate, texture, rig, animate, stylize, convert, and download 3D assets for Three.js games via the Tripo API. Use for text-to-3D, image-to-3D, game-ready GLB/FBX, characters, creatures, buildings, props, weapons, terrain, auto-rigging, animation retargeting, model texturing, voxel/LEGO stylization, and low-poly conversion. Pair with threejs-image-generator for concept and texture references first."
+description: "Generate, texture, rig, animate, stylize, convert, and download 3D assets for Three.js games via Tripo, with opt-in Meshy text/image-to-GLB generation. Use for text-to-3D, image-to-3D, game-ready GLB/FBX, characters, creatures, buildings, props, weapons, terrain, auto-rigging, animation retargeting, model texturing, voxel/LEGO stylization, and low-poly conversion. Pair with threejs-image-generator for concept and texture references first."
 ---
 
 # Three.js 3D Generator
 
-Production 3D assets for browser games, prepared for Three.js. Provider: Tripo.
+Production 3D assets for browser games, prepared for Three.js. Tripo is the default provider. Use Meshy only when explicitly requested for static GLB generation; do not switch providers based on which keys are present.
 
 Resolve `<this-skill-dir>` from the actual loaded skill file. Resolve sibling skills beside it first, then use the runner's discovered paths. Do not mix installed versions or assume a particular home directory.
 
@@ -17,7 +17,7 @@ Resolve `<this-skill-dir>` from the actual loaded skill file. Resolve sibling sk
 | `references/threejs-integration.md` | importing outputs into a browser game, GLB/FBX loading, root motion, animation wiring |
 | `references/image-generator-workflows.md` | pairing `threejs-image-generator` for concepts, textures, UI art, or image-to-3D inputs |
 
-## API key
+## Tripo API key
 
 The script reads `--api-key` or `TRIPO_API_KEY`. Keys never go in skill files, game code, or reports.
 
@@ -29,7 +29,7 @@ Keys defined only in a shell profile can be absent from the process env. If the 
 
 Download URLs expire quickly — download immediately after a task succeeds.
 
-## Commands
+## Tripo commands
 
 ```bash
 python3 <this-skill-dir>/scripts/threejs_3d_asset.py --help
@@ -83,7 +83,26 @@ python3 <this-skill-dir>/scripts/threejs_3d_asset.py character-pipeline \
   --checkpoint artifacts/wolf-job.json --stop-after model --out-dir assets/models/wolf
 ```
 
-## Resuming and Recovery
+## Meshy (opt-in)
+
+Use the separate runner with `MESHY_API_KEY` set in the current environment. It submits a paid Meshy API task and waits for a local GLB. It does not require a Tripo key or change the Tripo checkpoint, rigging, or animation workflow.
+
+```bash
+python3 <this-skill-dir>/scripts/meshy_3d_asset.py text \
+  --prompt "stylized stone lantern prop, isolated, readable silhouette" \
+  --out assets/models/lantern/model.glb
+
+python3 <this-skill-dir>/scripts/meshy_3d_asset.py image \
+  --image assets/concepts/lantern.png --out assets/models/lantern/model.glb
+```
+
+Both commands use Meshy's v2 API with `latest` geometry and `meshy-7` texturing. Use `--model meshy-smart-topology-latest` for a lower face count, `--texture-model` for another supported texture model, or `--mesh-only` for a cheaper untextured draft. Image input is a local JPG, PNG, or WebP file up to 20 MB. See [Meshy models](https://docs.meshy.ai/api/v2/models) and [pricing](https://docs.meshy.ai/api/pricing).
+
+Use the local GLB with the [Three.js import pattern](references/threejs-integration.md#import-pattern); do not put the API key or signed download URL in game code. Check scale, pivot, materials, and triangle count before shipping. Meshy output here is static; do not send Meshy task IDs to Tripo postprocess or resume.
+
+If interrupted after a task ID is printed, reuse it with `meshy_3d_asset.py download TASK_ID --out assets/models/lantern/model.glb`. This waits/downloads without creating a new task. If submission failed without an ID, check Meshy task history before retrying.
+
+## Tripo resuming and recovery
 
 `--checkpoint PATH` is optional on `text`, `image`, `postprocess`, and `character-pipeline`. It records accepted task IDs immediately, stage status, and downloaded file fingerprints; no API keys or signed output URLs go in the checkpoint. Use a separate checkpoint per job. Existing checkpoints must be resumed, not overwritten, and concurrent use is locked.
 

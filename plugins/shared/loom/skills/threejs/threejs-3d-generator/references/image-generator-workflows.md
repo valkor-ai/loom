@@ -47,6 +47,8 @@ After generating a 2D reference:
 5. Use `--texture-alignment geometry` when structural accuracy matters.
 6. Download generated 3D outputs immediately after success.
 
+If Meshy was explicitly requested for a static GLB, follow the [Meshy instructions](../SKILL.md#meshy-opt-in) instead. Pass the same local image to the Meshy runner; the Tripo autofix and texture-alignment flags above do not apply.
+
 ## Avoid
 
 - Crowded scene images for single-object 3D generation.
