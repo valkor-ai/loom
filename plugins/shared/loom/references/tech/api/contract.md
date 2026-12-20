@@ -91,6 +91,21 @@ If the repository already owns an OpenAPI/schema file:
 
 For tasks that touch API contracts, implementation evidence should name generated or updated contract files, validation commands or static checks, and any generated consumer affected. If no separate contract file is expected, cite source code and tests instead.
 
+## Check The Wire Contract Against A Real Consumer
+
+For a changed operation, capture the serialized request and actual response through the project's HTTP test harness. Check the declared status, media type, and applicable schema for that response. A generated client compiled against the new spec cannot establish compatibility with a previously released client.
+
+Example: a profile patch accepts an optional, nullable display name. If omission means preserve and null means clear, use a separate seeded profile for each case:
+
+| Request body | Independent readback | Regression caught |
+| --- | --- | --- |
+| `{}` | Original nonempty name | Omitted property coerced to null |
+| `{"displayName":null}` | Cleared name | Client silently dropped explicit null |
+| `{"displayName":"Ada"}` | Exactly Ada | Server accepted the request but ignored the field |
+| `{"displayName":[]}` | Unchanged name and documented validation error | Invalid input accepted or partially applied |
+
+Inspect the bytes or parsed payload that actually crossed the boundary, not just the pre-serialization object. If old clients remain supported, decode the new response with the released decoder or an independently retained consumer fixture. Record separately whether the provider, the consumer, or both were exercised. Do not impose these example null semantics on another contract.
+
 ## Runtime And Browser Binding
 
 The accepted API contract is the source of truth for every consumer-facing path. Keep the HTTP interface `path` as the complete public path, including its public prefix; do not make downstream tasks reconstruct it from a generic `/api` label.

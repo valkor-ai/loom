@@ -108,6 +108,25 @@ HAR playback is appropriate for stable external dependencies with reviewed fixtu
 - Assert reconnect, stale-data, or offline feedback only when assigned to the task.
 - Ensure polling and sockets are closed with the page/context and do not keep the command alive after verification.
 
+## Prove A Save Survives A New Session
+
+For a persisted edit, start with a known different value on a record unique to the test. Register the response waiter before clicking. Match the exact origin, resource, and method, not a generic success response. Keep status out of the predicate so a rejected save produces an assertion failure rather than a timeout.
+
+```typescript
+// The fixture supplies a fresh record and a signed-in page for this account.
+const endpoint = new URL('/api/preferences/' + recordId, page.url()).href;
+const saved = page.waitForResponse(r =>
+  r.url() === endpoint && r.request().method() === 'PUT'
+);
+await page.getByRole('button', { name: 'Save' }).click();
+const response = await saved;
+expect(response.status()).toBe(200);
+expect(response.request().postDataJSON()).toMatchObject({ theme: 'dark' });
+await expect(page.getByRole('status')).toHaveText('Saved');
+```
+
+This proves submission and feedback only. For a persistence claim, read the same record through an independent authenticated client or a clean browser context signed into the same account. Do not copy the edited page's local storage into the new context. Verify the new value; use the project's completion signal first if the server returns 202. For a rejected edit, check that the previous value remains and the page offers the documented recovery.
+
 ## Failure Classification
 
 - Connection refused, missing credentials, unavailable registry/service, and unstartable dependencies are environment blockers.

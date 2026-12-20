@@ -5,6 +5,8 @@ description: Evaluate or address existing PR comments, requested changes, or rev
 
 # Review Feedback
 
+For GitHub PRs, use [thread inventory](references/github-threads.md) to separate inline discussions from general comments and review summaries.
+
 Start with the reviewer's concern. A valid problem can have a proposed fix that breaks another supported case.
 
 1. Identify the reviewed revision and current head. Read the original thread, replies, and surrounding diff. If only pasted feedback is available, state which revision you could inspect. Do not claim to have covered threads you could not read.

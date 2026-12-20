@@ -7,6 +7,8 @@ description: Isolate the cause of a reproducible defect, broken build, or unexpe
 
 ## Establish the failure
 
+For a failing GitHub PR check, use [CI diagnosis](references/github-checks.md) to identify the exact job and revision before reproducing locally.
+
 Capture the smallest input, environment, and command that expose the discrepancy. State the expected result and its source. If setup fails before the suspected path runs, resolve or report that blocker separately. Keep diagnosis-only requests read-only.
 
 ## Locate the divergence
